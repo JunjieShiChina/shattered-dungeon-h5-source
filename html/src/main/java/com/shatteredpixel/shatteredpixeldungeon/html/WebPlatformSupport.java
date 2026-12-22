@@ -119,6 +119,9 @@ public class WebPlatformSupport extends PlatformSupport {
 
 	@Override
 	public boolean openURI(String uri) {
+		if ("open-source.html".equals(uri)) {
+			return WebJS.showOpenSource();
+		}
 		return WebJS.openURL(uri);
 	}
 

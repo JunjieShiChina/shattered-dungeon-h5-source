@@ -134,6 +134,9 @@ public class WebJS {
 	@JSBody(params = "url", script = "var w = window.open(url, '_blank', 'noopener'); return !!w;")
 	public static native boolean openURL(String url);
 
+	@JSBody(script = "return !!(window.spd && window.spd.showOpenSource && window.spd.showOpenSource());")
+	public static native boolean showOpenSource();
+
 	//safe area insets in CSS pixels, [left, top, right, bottom]
 	@JSBody(script = "return (window.spd && window.spd.safeInsets) ? window.spd.safeInsets() : [0,0,0,0];")
 	public static native double[] safeInsets();

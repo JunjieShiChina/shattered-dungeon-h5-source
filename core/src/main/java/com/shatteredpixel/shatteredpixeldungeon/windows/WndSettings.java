@@ -328,7 +328,7 @@ public class WndSettings extends WndTabbed {
 					@Override
 					protected void onClick() {
 						Game.scene().add(new WndOptions(Messages.get(DisplayTab.class, "open_source"),
-								Messages.get(DisplayTab.class, "open_source_notice"),
+								Messages.get(DisplayTab.class, "open_source_notice", "Shattered Pixel Dungeon"),
 								Messages.get(DisplayTab.class, "open_source_details")) {
 							@Override
 							protected void onSelect(int index) {
