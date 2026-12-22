@@ -233,6 +233,7 @@ public class WndSettings extends WndTabbed {
 		OptionSlider optVisGrid;
 		OptionSlider optFollowIntensity;
 		OptionSlider optScreenShake;
+		RedButton btnOpenSource;
 
 		@Override
 		protected void createChildren() {
@@ -322,6 +323,23 @@ public class WndSettings extends WndTabbed {
 			optScreenShake.setSelectedValue(SPDSettings.screenShake());
 			add(optScreenShake);
 
+			if (Gdx.app.getType() == Application.ApplicationType.WebGL) {
+				btnOpenSource = new RedButton(Messages.get(this, "open_source")) {
+					@Override
+					protected void onClick() {
+						Game.scene().add(new WndOptions(Messages.get(DisplayTab.class, "open_source"),
+								Messages.get(DisplayTab.class, "open_source_notice"),
+								Messages.get(DisplayTab.class, "open_source_details")) {
+							@Override
+							protected void onSelect(int index) {
+								Game.platform.openURI("open-source.html");
+							}
+						});
+					}
+				};
+				add(btnOpenSource);
+			}
+
 		}
 
 		@Override
@@ -362,6 +380,10 @@ public class WndSettings extends WndTabbed {
 			}
 
 			height = optScreenShake.bottom();
+			if (btnOpenSource != null) {
+				btnOpenSource.setRect(0, height + 2 * GAP, width, BTN_HEIGHT + 4);
+				height = btnOpenSource.bottom();
+			}
 		}
 
 	}

@@ -22,3 +22,7 @@
 ```
 
 Windows 使用 `gradlew.bat -PwebOnly :html:dist`。结果位于 `html/build/dist/web`，用静态 HTTP 服务打开。TapTap 分发配置可用 `-PtaptapRewardedAdUnitId=<广告位 ID>` 注入，普通浏览器可直接运行。像素图集源文件在 `art-source/sprites`。
+
+### 2026-12-22 许可与署名修正版
+
+俊杰独立开发在 H5 的「设置 → 显示」加入「关于与开源许可」。加载页和游戏设置提供原作者、贡献者、完整许可文本和对应源码入口。此修正版新增的 H5 开源说明页位于 `html/webapp/open-source.html`。旧分发包 770105 的源码快照见 [taptap-770105 标签](https://github.com/JunjieShiChina/shattered-dungeon-h5-source/tree/taptap-770105)。
