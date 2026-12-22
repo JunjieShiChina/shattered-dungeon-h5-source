@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<!--
+  Shattered Pixel Dungeon - web build
+  Copyright (C) 2014-2026 Evan Debenham, based on Pixel Dungeon, Copyright (C) 2012-2015 Oleg Dolya (Watabou)
+  Licensed under the GNU General Public License v3, see LICENSE.txt
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>破碎地牢H5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="破碎地牢H5，点击探索随机生成的像素地牢，体验回合制战斗。">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shattered PD">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon_32.png">
+<link rel="icon" type="image/png" sizes="128x128" href="icons/icon_128.png">
+<link rel="apple-touch-icon" href="icons/icon_256.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+	:root {
+		--bg: #000;
+		--fg: #e6e1d6;
+		--muted: #8f8a7f;
+		--accent: #ffcc33;
+		--bar-bg: #2a2722;
+		--danger: #ff6a5a;
+	}
+	html, body {
+		margin: 0;
+		padding: 0;
+		width: 100%;
+		height: 100%;
+		background: var(--bg);
+		color: var(--fg);
+		overflow: hidden;
+		overscroll-behavior: none;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+		-webkit-tap-highlight-color: transparent;
+		font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+	}
+	#canvas {
+		position: fixed;
+		left: 0;
+		top: 0;
+		display: block;
+		border: none;
+		outline: none;
+		touch-action: none;
+		image-rendering: pixelated;
+	}
+	.overlay {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		padding: 16px;
+		box-sizing: border-box;
+		background: var(--bg);
+		text-align: center;
+		z-index: 10;
+	}
+	.hidden { display: none !important; }
+	#loader img {
+		width: 128px;
+		height: 128px;
+		image-rendering: pixelated;
+	}
+	.title { font-size: 22px; letter-spacing: 1px; color: var(--accent); }
+	#bar {
+		width: min(420px, 80vw);
+		height: 12px;
+		background: var(--bar-bg);
+		border: 2px solid #4a463e;
+		box-sizing: content-box;
+		overflow: hidden;
+	}
+	#bar > div {
+		width: 0%;
+		height: 100%;
+		background: var(--accent);
+		transition: width 120ms linear;
+	}
+	#bar.indeterminate > div {
+		width: 30%;
+		animation: loading-range 1.6s ease-in-out infinite alternate;
+	}
+	@keyframes loading-range {
+		from { transform: translateX(-100%); }
+		to { transform: translateX(333.34%); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		#bar.indeterminate > div { animation: none; }
+	}
+	#status { font-size: 14px; color: var(--muted); min-height: 1.2em; font-variant-numeric: tabular-nums; }
+	.loading-note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); max-width: 80vw; }
+	.credits { font-size: 12px; color: var(--muted); line-height: 1.6; max-width: 560px; }
+	.credits a { color: var(--fg); }
+	#crash pre {
+		max-width: min(900px, 100%);
+		max-height: 50vh;
+		overflow: auto;
+		text-align: left;
+		font-size: 12px;
+		background: #15130f;
+		border: 1px solid #3a362e;
+		padding: 12px;
+		white-space: pre-wrap;
+		word-break: break-word;
+		-webkit-user-select: text;
+		user-select: text;
+	}
+	#crash h1, #closed h1 { font-size: 20px; margin: 0; }
+	#crash h1 { color: var(--danger); }
+	button {
+		font: inherit;
+		font-size: 15px;
+		color: var(--bg);
+		background: var(--accent);
+		border: none;
+		padding: 10px 18px;
+		cursor: pointer;
+	}
+	button.secondary { background: var(--bar-bg); color: var(--fg); }
+	.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+	/* hidden text field that brings up the on-screen keyboard on touch devices */
+	#kb {
+		position: fixed;
+		left: 0;
+		bottom: 0;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+		border: 0;
+		padding: 0;
+		font-size: 16px; /* prevents iOS from zooming in when focused */
+		pointer-events: none;
+		z-index: -1;
+	}
+	/* measures env(safe-area-inset-*) for the game (notches, home indicator) */
+	#insets {
+		position: fixed;
+		inset: 0;
+		visibility: hidden;
+		pointer-events: none;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+	}
+	noscript { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body oncontextmenu="return false">
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="insets"></div>
+<textarea id="kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-hidden="true"></textarea>
+
+<div id="loader" class="overlay">
+	<img id="logo" src="icons/icon_128.png" alt="" width="128" height="128">
+	<div class="title">破碎地牢H5</div>
+	<div id="bar" class="indeterminate" role="progressbar" aria-label="正在加载游戏引擎"><div></div></div>
+	<div id="status" role="status">正在加载游戏引擎…</div>
+	<p class="loading-note">游戏内容较为丰富，首次加载可能需要较长时间，请耐心等待。</p>
+</div>
+
+<div id="crash" class="overlay hidden">
+	<h1>破碎地牢H5 运行出错</h1>
+	<pre id="crash-text"></pre>
+	<div class="row">
+		<button onclick="location.reload()">重新加载</button>
+		<button class="secondary" id="crash-copy">复制诊断信息</button>
+	</div>
+</div>
+
+<div id="closed" class="overlay hidden">
+	<h1>The game has been closed</h1>
+	<div class="credits">Your progress has been saved.</div>
+	<button onclick="location.reload()">Start again</button>
+</div>
+
+<noscript>破碎地牢H5需要启用 JavaScript 才能运行。</noscript>
+
+<script src="rewarded-ads.js" data-ad-unit-id="%TAPTAP_REWARDED_AD_UNIT_ID%"></script>
+<script>
+(function () {
+	"use strict";
+
+	var spd = window.spd = window.spd || {};
+
+	// ---- smoke test mode (?autotest, see AutoTest.java) -----------------------------------
+	// Browsers pause requestAnimationFrame and throttle short timeouts in hidden tabs, which stops the game
+	// (correct for players). For unattended test runs only, frames always come from a MessageChannel pump
+	// (~60/s) and short timeouts use it too while the tab is hidden, so the bot keeps playing in a background window.
+	if (/[?&]autotest\b/.test(location.search)) {
+		(function () {
+			var hidden = function () { return document.visibilityState === "hidden"; };
+			var tasks = new MessageChannel(), queue = [];
+			tasks.port1.onmessage = function () { var f = queue.shift(); if (f) f(); };
+			var setTimeoutOriginal = window.setTimeout;
+			window.setTimeout = function (fn, ms) {
+				if (hidden() && typeof fn === "function" && !(ms > 4)) {
+					var args = Array.prototype.slice.call(arguments, 2);
+					queue.push(function () { fn.apply(null, args); });
+					tasks.port2.postMessage(0);
+					return 0;
+				}
+				return setTimeoutOriginal.apply(window, arguments);
+			};
+			var frames = new MessageChannel(), waiting = [], last = 0, pumping = false;
+			frames.port1.onmessage = function () {
+				var now = performance.now();
+				if (now - last >= 16 && waiting.length) {
+					last = now;
+					var run = waiting; waiting = [];
+					run.forEach(function (cb) { cb(now); });
+				}
+				if (waiting.length) frames.port2.postMessage(0); else pumping = false;
+			};
+			window.requestAnimationFrame = function (cb) {
+				waiting.push(cb);
+				if (!pumping) { pumping = true; frames.port2.postMessage(0); }
+				return 0;
+			};
+		})();
+	}
+	var $ = function (id) { return document.getElementById(id); };
+	var canvas = $("canvas");
+
+	// ---- loading screen -------------------------------------------------------------------
+	var bar = $("bar");
+	var barFill = bar.firstElementChild;
+	var status = $("status");
+	var lastProgressText;
+	function loadingStage(label) {
+		bar.classList.add("indeterminate");
+		barFill.style.removeProperty("width");
+		bar.removeAttribute("aria-valuenow");
+		bar.setAttribute("aria-label", label);
+		status.textContent = label + "…";
+		lastProgressText = undefined;
+	}
+	spd.progress = function (done, total) {
+		if (total <= 0 || done >= total) {
+			var stage = total > 0 ? "正在打开游戏首页" : "正在准备游戏资源";
+			if (lastProgressText !== stage) {
+				loadingStage(stage);
+				lastProgressText = stage;
+			}
+			return;
+		}
+		var pct = Math.max(0, done * 100 / total);
+		var label = pct.toFixed(3);
+		var progressText = "正在加载游戏资源… " + label + "%";
+		if (progressText === lastProgressText) return;
+		lastProgressText = progressText;
+		bar.classList.remove("indeterminate");
+		bar.setAttribute("aria-label", "正在加载游戏资源");
+		barFill.style.width = label + "%";
+		bar.setAttribute("aria-valuenow", label);
+		status.textContent = progressText;
+	};
+	spd.loaded = function () {
+		bar.classList.remove("indeterminate");
+		barFill.style.width = "100%";
+		bar.setAttribute("aria-valuenow", "100");
+		status.textContent = "加载完成 100.000%";
+		$("loader").classList.add("hidden");
+		if (!spd.isAndroidTapTapHost()) canvas.focus();
+	};
+
+	// ---- crash / exit ---------------------------------------------------------------------
+	spd.crash = function (message) {
+		$("loader").classList.add("hidden");
+		$("crash-text").textContent = message;
+		$("crash").classList.remove("hidden");
+	};
+	$("crash-copy").onclick = function () {
+		var text = $("crash-text").textContent;
+		if (navigator.clipboard) navigator.clipboard.writeText(text);
+	};
+	function reportAndroidRenderIssue(reason) {
+		if (!spd.isAndroidTapTapHost() || !$("crash").classList.contains("hidden")) return;
+		var state = spd.state ? spd.state() : "";
+		spd.crash(reason + "\n\n版本 " + window.SPD_BASE + "\n画布 " +
+			canvas.width + " × " + canvas.height + "\n" + state);
+	}
+	canvas.addEventListener("webglcontextlost", function () {
+		reportAndroidRenderIssue("安卓 TapTap 的图形上下文已断开，请重新加载。");
+	});
+	var entryWatchdog;
+	function watchAndroidEntry() {
+		if (!spd.isAndroidTapTapHost() || !spd.state ||
+				!$("loader").classList.contains("hidden")) return;
+		var before = spd.state();
+		if (!/\btitle=true\b/.test(before)) return;
+		clearTimeout(entryWatchdog);
+		entryWatchdog = setTimeout(function () {
+			if (document.visibilityState !== "visible") return;
+			var after = spd.state();
+			if (before.split(" ", 1)[0] === after.split(" ", 1)[0]) {
+				reportAndroidRenderIssue("首页点击后游戏画面停止更新，请截图后重新加载。");
+			}
+		}, 4500);
+	}
+	spd.installAndroidInput = function (input) {
+		canvas.removeAttribute("tabindex");
+		var active = new Map();
+		var capture = { passive: true, capture: true };
+		function send(phase, event, id, button) {
+			if (phase === 0) {
+				active.set(id, button);
+			} else if (!active.has(id)) {
+				return;
+			}
+			var rect = canvas.getBoundingClientRect();
+			if (rect.width > 0 && rect.height > 0) {
+				input(phase, Math.round((event.clientX - rect.left) * canvas.width / rect.width),
+					Math.round((event.clientY - rect.top) * canvas.height / rect.height), id, active.get(id));
+			}
+			if (phase >= 2) active.delete(id);
+		}
+		var pointerEvents = ["pointerdown", "pointermove", "pointerup", "pointercancel"];
+		var touchEvents = ["touchstart", "touchmove", "touchend", "touchcancel"];
+		var hasPointerEvents = typeof window.PointerEvent === "function";
+		if (hasPointerEvents) {
+			pointerEvents.forEach(function (type, phase) {
+				window.addEventListener(type, function (event) {
+					if (phase === 0 && event.target !== canvas) return;
+					if (phase === 0) watchAndroidEntry();
+					send(phase, event, event.pointerId, event.button);
+				}, capture);
+			});
+		}
+		touchEvents.forEach(function (type, phase) {
+			window.addEventListener(type, function (event) {
+				if (event.target !== canvas) return;
+				// Keep the backend's own touch handler from processing the gesture a second time.
+				event.stopImmediatePropagation();
+				if (hasPointerEvents) return;
+				if (phase === 0) watchAndroidEntry();
+				for (var i = 0; i < event.changedTouches.length; i++) {
+					var touch = event.changedTouches[i];
+					send(phase, touch, touch.identifier, 0);
+				}
+			}, capture);
+		});
+		["mousedown", "mousemove", "mouseup"].forEach(function (type) {
+			window.addEventListener(type, function (event) {
+				if (event.target === canvas) event.stopImmediatePropagation();
+			}, capture);
+		});
+	};
+	spd.exit = function () {
+		$("closed").classList.remove("hidden");
+		if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+	};
+	window.addEventListener("error", function (e) {
+		// script failed to load or an error escaped the game loop
+		if (e && e.target && e.target.tagName === "SCRIPT") {
+			spd.crash("Failed to load " + e.target.src + "\nPlease check your connection and reload the page.");
+		}
+	}, true);
+
+	// ---- fullscreen / orientation --------------------------------------------------------
+	spd.isTapTapHost = function () {
+		var tapHost = window.tap;
+		return !!(tapHost && (typeof tapHost.getWindowInfo === "function" ||
+			typeof tapHost.getMenuButtonBoundingClientRect === "function" ||
+			typeof tapHost.createRewardedVideoAd === "function")) ||
+			/^ma-h5(?:-[a-z0-9]+)?\.tapimg\.com$/i.test(location.hostname);
+	};
+	spd.isAndroidTapTapHost = function () {
+		return /Android/i.test(navigator.userAgent) && spd.isTapTapHost();
+	};
+	spd.setFullscreen = function (on) {
+		// TapTap owns the embedded WebView's size and orientation.
+		if (spd.isAndroidTapTapHost()) {
+			pendingFullscreen = false;
+			return;
+		}
+		var d = document.documentElement;
+		var isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+		try {
+			if (on && !isFull) {
+				var req = d.requestFullscreen || d.webkitRequestFullscreen;
+				if (req) {
+					var p = req.call(d, { navigationUI: "hide" });
+					if (p && p.catch) p.catch(function () { /* needs a user gesture, retried on next tap */ pendingFullscreen = true; });
+				}
+			} else if (!on && isFull) {
+				var exit = document.exitFullscreen || document.webkitExitFullscreen;
+				if (exit) exit.call(document);
+			}
+		} catch (e) { pendingFullscreen = on; }
+		if (!on) pendingFullscreen = false;
+	};
+	var pendingFullscreen = false;
+	spd.setLandscape = function (landscape) {
+		if (spd.isAndroidTapTapHost()) return;
+		try {
+			if (screen.orientation && screen.orientation.lock) {
+				screen.orientation.lock(landscape ? "landscape" : "portrait").catch(function () {});
+			}
+		} catch (e) { }
+	};
+
+	// ---- safe area insets (CSS px: left, top, right, bottom) ------------------------------
+	spd.safeInsets = function () {
+		var cs = getComputedStyle($("insets"));
+		var top = parseFloat(cs.paddingTop) || 0;
+		var tapHost = window.tap;
+		if (spd.isTapTapHost()) {
+			// The client draws its menu above the H5 viewport, outside CSS safe-area-inset.
+			var menuBottom = Math.min(64, innerHeight * 0.18);
+			try {
+				// Keep Android layout independent of synchronous accessory-menu bridge calls.
+				var menuRect = !spd.isAndroidTapTapHost() && tapHost &&
+					tapHost.getMenuButtonBoundingClientRect && tapHost.getMenuButtonBoundingClientRect();
+				if (menuRect && Number.isFinite(menuRect.bottom) && menuRect.bottom > 0 && menuRect.bottom <= innerHeight * 0.25) {
+					menuBottom = Math.max(menuBottom, menuRect.bottom);
+				}
+			} catch (e) { }
+			top = Math.max(top, menuBottom);
+		}
+		return [parseFloat(cs.paddingLeft) || 0, top,
+				parseFloat(cs.paddingRight) || 0, parseFloat(cs.paddingBottom) || 0];
+	};
+
+	// ---- on-screen keyboard for touch devices ---------------------------------------------
+	var kb = $("kb");
+	var kbWanted = false;
+	var isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+	spd.keyboard = function (visible, multiline) {
+		if (!isTouch) return;
+		kbWanted = visible;
+		if (visible) {
+			kb.value = "";
+			try { kb.focus({ preventScroll: true }); } catch (e) { }
+		} else if (document.activeElement === kb) {
+			kb.blur();
+		}
+	};
+	function sendChar(c) {
+		if (spd.onKeyboardChar) spd.onKeyboardChar(c);
+	}
+	// the field is kept empty: every insertion/deletion is forwarded as typed characters
+	kb.addEventListener("beforeinput", function (e) {
+		var t = e.inputType || "";
+		if (t.indexOf("delete") === 0) {
+			sendChar(8);
+		} else if (t === "insertLineBreak" || t === "insertParagraph") {
+			sendChar(10);
+		} else if (e.data) {
+			for (var i = 0; i < e.data.length; i++) sendChar(e.data.charCodeAt(i));
+		}
+		e.preventDefault();
+	});
+	// fallback for browsers without beforeinput support
+	kb.addEventListener("input", function () {
+		var v = kb.value;
+		for (var i = 0; i < v.length; i++) sendChar(v.charCodeAt(i) === 10 ? 10 : v.charCodeAt(i));
+		kb.value = "";
+	});
+	// keys typed into the hidden field must not also reach the game's keyboard handler
+	["keydown", "keyup", "keypress"].forEach(function (type) {
+		kb.addEventListener(type, function (e) {
+			e.stopPropagation();
+			if (type === "keydown" && (e.key === "Backspace" || e.key === "Enter") && e.keyCode !== 229 && !e.isComposing) {
+				// hardware keys on a touch device: handled here since beforeinput may not fire for them
+				sendChar(e.key === "Backspace" ? 8 : 10);
+				e.preventDefault();
+			}
+		});
+	});
+
+	// ---- user gestures: audio unlock, deferred fullscreen and keyboard focus --------------
+	function onGesture(event) {
+		// Howler unlocks itself on the first interaction too; this also covers a context that
+		// the browser suspended again later (e.g. iOS after switching apps)
+		try {
+			if (!spd.isAndroidTapTapHost() && window.Howler && Howler.ctx &&
+					Howler.ctx.state !== "running") Howler.ctx.resume();
+		} catch (e) { }
+		if (pendingFullscreen && (!isTouch || event.type !== "mousedown")) {
+			pendingFullscreen = false;
+			// Let the game consume the first touch before a browser resize resets the scene.
+			if (isTouch && /Android/i.test(navigator.userAgent)) {
+				requestAnimationFrame(function () {
+					requestAnimationFrame(function () { spd.setFullscreen(true); });
+				});
+			} else {
+				spd.setFullscreen(true);
+			}
+		}
+		if (kbWanted && document.activeElement !== kb) {
+			try { kb.focus({ preventScroll: true }); } catch (e) { }
+		}
+	}
+	["pointerup", "touchend", "keydown", "mousedown"].forEach(function (type) {
+		window.addEventListener(type, onGesture, { passive: true, capture: true });
+	});
+
+	// stop page scrolling / pinch zoom / iOS rubber banding on the game surface
+	document.addEventListener("touchmove", function (e) { if (e.target === canvas) e.preventDefault(); }, { passive: false });
+	document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+	// browser shortcuts that clash with game key bindings (scrolling with space/arrows, tab focus change...)
+	window.addEventListener("keydown", function (e) {
+		if (e.target === kb) return;
+		if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "Backspace",
+			 "PageUp", "PageDown", "Home", "End"].indexOf(e.code) >= 0) {
+			e.preventDefault();
+		}
+	});
+
+	// ---- save durability: write-ahead log for IndexedDB ------------------------------------
+	// Game files (saves, badges, rankings, journal) live in IndexedDB. The game saves when it is paused,
+	// which on the web happens in visibilitychange/pagehide while the tab is being closed or reloaded,
+	// and browsers may drop IndexedDB transactions that are still in flight at that point.
+	// Every write/delete to the game's database is therefore also recorded synchronously in
+	// localStorage, removed once IndexedDB confirms it, and replayed on the next start if it never landed.
+	var DB_NAME = "shatteredpixeldungeon-files";
+	var WAL = "spd-wal:";
+	var walSeq = Date.now();
+
+	function toBase64(bytes) {
+		var s = "";
+		for (var i = 0; i < bytes.length; i += 0x8000) {
+			s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+		}
+		return btoa(s);
+	}
+	function fromBase64(str) {
+		var s = atob(str), bytes = new Uint8Array(s.length);
+		for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+		return bytes;
+	}
+	function isGameDB(store) {
+		try { return store.transaction.db.name === DB_NAME; } catch (e) { return false; }
+	}
+	function walRecord(key, entry) {
+		var id = WAL + key;
+		var seq = ++walSeq;
+		entry.seq = seq;
+		try {
+			localStorage.setItem(id, JSON.stringify(entry));
+		} catch (e) {
+			return null; // storage full: IndexedDB alone will have to do
+		}
+		return function () {
+			try {
+				var cur = localStorage.getItem(id);
+				if (cur && JSON.parse(cur).seq === seq) localStorage.removeItem(id);
+			} catch (e) { }
+		};
+	}
+	(function patchIndexedDB() {
+		if (!window.IDBObjectStore) return;
+		var put = IDBObjectStore.prototype.put, del = IDBObjectStore.prototype["delete"];
+		IDBObjectStore.prototype.put = function (value, key) {
+			var request = put.apply(this, arguments);
+			if (isGameDB(this) && typeof key === "string") {
+				var entry = { op: "put", type: value && value.type, date: value && value.date ? +value.date : Date.now() };
+				if (value && value.contents) {
+					var c = value.contents;
+					entry.kind = c.constructor && c.constructor.name;
+					entry.data = toBase64(new Uint8Array(c.buffer, c.byteOffset, c.byteLength));
+				}
+				var done = walRecord(key, entry);
+				if (done) this.transaction.addEventListener("complete", done);
+			}
+			return request;
+		};
+		IDBObjectStore.prototype["delete"] = function (key) {
+			var request = del.apply(this, arguments);
+			if (isGameDB(this) && typeof key === "string") {
+				var done = walRecord(key, { op: "delete" });
+				if (done) this.transaction.addEventListener("complete", done);
+			}
+			return request;
+		};
+	})();
+	// applies leftover log entries to IndexedDB, then calls back (always, even on errors)
+	function replayWal(callback) {
+		var keys = [];
+		try {
+			for (var i = 0; i < localStorage.length; i++) {
+				var k = localStorage.key(i);
+				if (k && k.indexOf(WAL) === 0) keys.push(k);
+			}
+		} catch (e) { }
+		if (!keys.length || !window.indexedDB) { callback(); return; }
+		var req = indexedDB.open(DB_NAME, 1);
+		req.onupgradeneeded = function () { req.result.createObjectStore("FILE_DATA"); };
+		req.onerror = function () { callback(); };
+		req.onsuccess = function () {
+			var db = req.result;
+			try {
+				var tx = db.transaction("FILE_DATA", "readwrite");
+				var store = tx.objectStore("FILE_DATA");
+				keys.forEach(function (k) {
+					var e = JSON.parse(localStorage.getItem(k));
+					var key = k.substring(WAL.length);
+					if (e.op === "delete") {
+						store["delete"](key);
+					} else {
+						var value = { type: e.type, date: new Date(e.date) };
+						if (e.data !== undefined) {
+							var bytes = fromBase64(e.data);
+							var Kind = window[e.kind] || Int8Array;
+							value.contents = new Kind(bytes.buffer);
+						}
+						store.put(value, key);
+					}
+				});
+				tx.oncomplete = function () {
+					keys.forEach(function (k) { localStorage.removeItem(k); });
+					db.close();
+					callback();
+				};
+				tx.onerror = tx.onabort = function () { db.close(); callback(); };
+			} catch (e) {
+				db.close();
+				callback();
+			}
+		};
+	}
+
+	// ---- start ---------------------------------------------------------------------------
+	function start() {
+		if (typeof main !== "function") {
+			spd.crash("The game script could not be loaded. Please reload the page.");
+			return;
+		}
+		loadingStage("正在初始化游戏");
+		replayWal(function () {
+			try {
+				main([]);
+			} catch (e) {
+				spd.crash(String(e && e.stack || e));
+			}
+		});
+	}
+
+	// build files live in a content-addressed folder so they can be cached forever (see vercel.json)
+	window.SPD_BASE = "%BUILD_BASE%";
+	var script = document.createElement("script");
+	script.src = window.SPD_BASE + "spd.js";
+	script.charset = "utf-8";
+	script.onload = start;
+	script.onerror = function () {
+		spd.crash("Failed to download the game (" + script.src + ").\nPlease check your connection and reload the page.");
+	};
+	document.body.appendChild(script);
+})();
+</script>
+</body>
+</html>
