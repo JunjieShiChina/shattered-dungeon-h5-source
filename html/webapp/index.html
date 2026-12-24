@@ -7,14 +7,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>破碎地牢H5</title>
+<title>破碎地牢：民间移植</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="description" content="破碎地牢H5，点击探索随机生成的像素地牢，体验回合制战斗。">
+<meta name="description" content="破碎地牢：民间移植，点击探索随机生成的像素地牢，体验回合制战斗。">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Shattered PD">
+<meta name="apple-mobile-web-app-title" content="破碎地牢：民间移植">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon_32.png">
 <link rel="icon" type="image/png" sizes="128x128" href="icons/icon_128.png">
 <link rel="apple-touch-icon" href="icons/icon_256.png">
@@ -74,6 +74,11 @@
 		image-rendering: pixelated;
 	}
 	.title { font-size: 22px; letter-spacing: 1px; color: var(--accent); }
+	@media (max-height: 480px) {
+		#loader { gap: 7px; overflow-y: auto; justify-content: safe center; }
+		#loader img { width: 54px; height: 54px; }
+		#loader .credits { margin: 0; }
+	}
 	#bar {
 		width: min(420px, 80vw);
 		height: 12px;
@@ -173,7 +178,8 @@
 
 <div id="loader" class="overlay">
 	<img id="logo" src="icons/icon_128.png" alt="" width="128" height="128">
-	<div class="title">破碎地牢H5</div>
+	<div class="title">破碎地牢：民间移植</div>
+	<div class="credits">非官方开源移植作品<br>基于 Shattered Pixel Dungeon 开源项目移植</div>
 	<div id="bar" class="indeterminate" role="progressbar" aria-label="正在加载游戏引擎"><div></div></div>
 	<div id="status" role="status">正在加载游戏引擎…</div>
 	<p class="loading-note">游戏内容较为丰富，首次加载可能需要较长时间，请耐心等待。</p>
@@ -181,7 +187,7 @@
 </div>
 
 <div id="crash" class="overlay hidden">
-	<h1>破碎地牢H5 运行出错</h1>
+	<h1>破碎地牢：民间移植 运行出错</h1>
 	<pre id="crash-text"></pre>
 	<div class="row">
 		<button onclick="location.reload()">重新加载</button>
@@ -200,7 +206,7 @@
 	<button onclick="location.reload()">Start again</button>
 </div>
 
-<noscript>破碎地牢H5需要启用 JavaScript 才能运行。</noscript>
+<noscript>破碎地牢：民间移植需要启用 JavaScript 才能运行。</noscript>
 
 <script src="rewarded-ads.js" data-ad-unit-id="%TAPTAP_REWARDED_AD_UNIT_ID%"></script>
 <script>

@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -69,6 +70,8 @@ public class TitleScene extends PixelScene {
 	private Fireball leftFB;
 	private Fireball rightFB;
 	private Image signs;
+	private RenderedTextBlock webTitle;
+	private RenderedTextBlock webSubtitle;
 
 	private StyledButton btnPlay;
 	private StyledButton btnSupport;
@@ -149,6 +152,18 @@ public class TitleScene extends PixelScene {
 		signs.x = title.x + (title.width() - signs.width())/2f;
 		signs.y = title.y;
 		add( signs );
+		if (web) {
+			title.visible = signs.visible = false;
+			float center = title.x + title.width() / 2f;
+			webTitle = renderTextBlock("破碎地牢：民间移植", landscape() ? 19 : 14);
+			webTitle.hardlight(0xFFE6AC);
+			webTitle.setPos(center - webTitle.width() / 2f, title.y + (landscape() ? 8 : 24));
+			add(webTitle);
+			webSubtitle = renderTextBlock("非官方开源移植作品", 8);
+			webSubtitle.hardlight(0xF1CE87);
+			webSubtitle.setPos(center - webSubtitle.width() / 2f, webTitle.bottom() + 7);
+			add(webSubtitle);
+		}
 
 		final Chrome.Type GREY_TR = Chrome.Type.GREY_BUTTON_TR;
 		
@@ -513,7 +528,7 @@ public class TitleScene extends PixelScene {
 	}
 
 	private void setTitleControlsVisible(boolean visible) {
-		title.visible = signs.visible = leftFB.visible = rightFB.visible = visible;
+		webTitle.visible = webSubtitle.visible = leftFB.visible = rightFB.visible = visible;
 		btnPlay.visible = btnPlay.active = visible;
 		btnSettings.visible = btnSettings.active = visible;
 	}

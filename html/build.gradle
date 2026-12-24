@@ -164,7 +164,7 @@ def webAssets = layout.buildDirectory.dir('web-assets')
 def messageFiles = fileTree(new File(coreAssets, 'messages')) { include '**/*.properties' }
 def webLanguageDir = layout.buildDirectory.dir('web-language')
 def rebrandMessage = { String text ->
-    text.replaceAll(/(?i)Shattered Pixel Dungeon|破碎的?像素地牢|破碎的?像素地城/, '破碎地牢H5')
+    text.replaceAll(/(?i)Shattered Pixel Dungeon|破碎的?像素地牢|破碎的?像素地城/, '破碎地牢：民间移植')
 }
 tasks.register('packWebMessages') {
     inputs.files(messageFiles).withPathSensitivity(PathSensitivity.RELATIVE)

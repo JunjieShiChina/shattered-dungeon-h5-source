@@ -1,4 +1,4 @@
-# 破碎地牢H5 对应源码
+# 破碎地牢：民间移植 对应源码
 
 这是由俊杰独立开发维护的非官方 H5 移植版。上游为 Evan Debenham 的 [Shattered Pixel Dungeon 4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/tree/v4.0.3)，基于 Oleg Dolya（Watabou）的 Pixel Dungeon。
 
@@ -26,3 +26,7 @@ Windows 使用 `gradlew.bat -PwebOnly :html:dist`。结果位于 `html/build/dis
 ### 2026-12-22 许可与署名修正版
 
 俊杰独立开发在 H5 的「设置 → 显示」加入「关于与开源许可」。加载页和游戏设置提供原作者、贡献者、完整许可文本和对应源码入口。此修正版新增的 H5 开源说明页位于 `html/webapp/open-source.html`。旧分发包 770105 的源码快照见 [taptap-770105 标签](https://github.com/JunjieShiChina/shattered-dungeon-h5-source/tree/taptap-770105)。
+
+### 2026-12-24 游戏更名
+
+俊杰独立开发将本移植版更名为《破碎地牢：民间移植》，同步更新游戏首页、网页标题、安装名称与许可页。

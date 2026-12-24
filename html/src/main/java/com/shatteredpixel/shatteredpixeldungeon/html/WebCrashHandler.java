@@ -53,7 +53,7 @@ public class WebCrashHandler {
 		if (msg.length() > 8000){
 			msg = msg.substring(0, 8000) + "...";
 		}
-		WebJS.crash("破碎地牢H5 遇到无法恢复的错误，已停止运行。\n\n"
+		WebJS.crash("破碎地牢：民间移植 遇到无法恢复的错误，已停止运行。\n\n"
 				+ "version: " + Game.version + "\n" + msg);
 	}
 

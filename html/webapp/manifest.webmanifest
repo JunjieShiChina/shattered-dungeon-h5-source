@@ -1,6 +1,6 @@
 {
-	"name": "破碎地牢H5",
-	"short_name": "破碎地牢H5",
+	"name": "破碎地牢：民间移植",
+	"short_name": "破碎地牢：民间移植",
 	"description": "随机地牢与回合制战斗。",
 	"start_url": "./",
 	"scope": "./",
